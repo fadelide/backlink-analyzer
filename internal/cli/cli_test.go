@@ -20,10 +20,10 @@ func TestOutputJSON(t *testing.T) {
 		SourceFile: "test.csv",
 		SourceType: "ahrefs",
 		Metrics: models.LinkMetrics{
-			TotalBacklinks:     100,
+			TotalBacklinks:        100,
 			TotalReferringDomains: 50,
-			ToxicLinks:         10,
-			ToxicPercentage:    10.0,
+			ToxicLinks:            10,
+			ToxicPercentage:       10.0,
 		},
 	}
 
@@ -203,8 +203,8 @@ func TestOutputResult(t *testing.T) {
 	}
 
 	tests := []struct {
-		name   string
-		format string
+		name    string
+		format  string
 		wantErr bool
 	}{
 		{"JSON format", "json", false},

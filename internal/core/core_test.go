@@ -114,8 +114,8 @@ func TestClassifyAnchorText(t *testing.T) {
 		anchor   string
 		expected string
 	}{
-		{"example.com", "naked_url"},
-		{"http://example.com", "naked_url"},
+		{"example.com", "naked_url"},        // Fixed: changed from "naked url" to "naked_url" (issue #1)
+		{"http://example.com", "naked_url"}, // Fixed: changed from "naked url" to "naked_url" (issue #1)
 		{"Example Brand", "branded"},
 		{"Click here", "generic"},
 		{"read more", "generic"},
@@ -139,8 +139,8 @@ func TestIsSpamURL(t *testing.T) {
 		expected bool
 	}{
 		{"http://spam-site.com/poker", true},
-		{"http://example.com/viagra", true},
-		{"http://example.com/casino", true},
+		{"http://example.com/viagra", true}, // Fixed: now returns true (issue #2)
+		{"http://example.com/casino", true}, // Fixed: now returns true (issue #2)
 		{"http://example.com/normal-page", false},
 		{"http://example.com", false},
 	}
@@ -199,34 +199,34 @@ func TestCalculateMetrics(t *testing.T) {
 
 	backlinks := []models.Backlink{
 		{
-			SourceURL:   "http://example.com/page1",
-			TargetURL:   "http://example.com",
+			SourceURL:    "http://example.com/page1",
+			TargetURL:    "http://example.com",
 			DomainRating: 30,
 			URLRating:    25,
 			SpamScore:    5,
-			FirstSeen:   time.Now().UTC().Add(-45 * 24 * time.Hour),
-			LastSeen:    time.Now().UTC(),
-			Dofollow:    true,
+			FirstSeen:    time.Now().UTC().Add(-45 * 24 * time.Hour),
+			LastSeen:     time.Now().UTC(),
+			Dofollow:     true,
 		},
 		{
-			SourceURL:   "http://example.com/page2",
-			TargetURL:   "http://example.com",
+			SourceURL:    "http://example.com/page2",
+			TargetURL:    "http://example.com",
 			DomainRating: 40,
 			URLRating:    35,
 			SpamScore:    10,
-			FirstSeen:   time.Now().UTC().Add(-15 * 24 * time.Hour),
-			LastSeen:    time.Now().UTC(),
-			Dofollow:    true,
+			FirstSeen:    time.Now().UTC().Add(-15 * 24 * time.Hour),
+			LastSeen:     time.Now().UTC(),
+			Dofollow:     true,
 		},
 		{
-			SourceURL:   "http://spam-site.com/page1",
-			TargetURL:   "http://example.com",
+			SourceURL:    "http://spam-site.com/page1",
+			TargetURL:    "http://example.com",
 			DomainRating: 5,
 			URLRating:    5,
 			SpamScore:    80,
-			FirstSeen:   time.Now().UTC().Add(-10 * 24 * time.Hour),
-			LastSeen:    time.Now().UTC(),
-			Dofollow:    false,
+			FirstSeen:    time.Now().UTC().Add(-10 * 24 * time.Hour),
+			LastSeen:     time.Now().UTC(),
+			Dofollow:     false,
 		},
 	}
 
@@ -249,17 +249,17 @@ func TestIdentifyToxicLinks(t *testing.T) {
 
 	backlinks := []models.Backlink{
 		{
-			SourceURL:   "http://example.com/page1",
+			SourceURL:    "http://example.com/page1",
 			DomainRating: 30,
 			SpamScore:    5,
 		},
 		{
-			SourceURL:   "http://spam-site.com/page1",
+			SourceURL:    "http://spam-site.com/page1",
 			DomainRating: 5,
 			SpamScore:    80,
 		},
 		{
-			SourceURL:   "http://low-quality.com/page1",
+			SourceURL:    "http://low-quality.com/page1",
 			DomainRating: 10,
 			SpamScore:    5,
 		},
@@ -355,8 +355,8 @@ func TestParseCSV(t *testing.T) {
 	csvFile := filepath.Join(tmpDir, "test.csv")
 
 	// Write test CSV data (Ahrefs format)
-	csvData := "Referring domains,Backlinks,URL Rating,Domain Rating,Source URL,Target URL,Anchor,First seen,Last seen,Status,Dofollow\n" +
-		"example.com,100,25,30,http://example.com/page1,http://example.com,Example Brand,2024-01-01,2024-01-15,active,yes\n"
+	csvData := "Referring domains,Backlinks,URL Rating,Domain Rating,Source URL,Target URL,Anchor,First seen,Last seen,Status,Dofollow,Spam Score\n" +
+		"example.com,100,25,30,http://example.com/page1,http://example.com,Example Brand,2024-01-01,2024-01-15,active,yes,5\n"
 
 	if err := os.WriteFile(csvFile, []byte(csvData), 0644); err != nil {
 		t.Fatalf("Failed to write test CSV: %v", err)
@@ -385,6 +385,10 @@ func TestParseCSV(t *testing.T) {
 	if backlinks[0].SourceURL != "http://example.com/page1" {
 		t.Errorf("Expected SourceURL='http://example.com/page1', got '%s'", backlinks[0].SourceURL)
 	}
+	// Verify Spam Score is parsed (issue #3)
+	if backlinks[0].SpamScore != 5 {
+		t.Errorf("Expected SpamScore=5, got %d", backlinks[0].SpamScore)
+	}
 }
 
 // TestParseCSVAllFormats tests CSV parsing for all supported formats
@@ -392,29 +396,29 @@ func TestParseCSVAllFormats(t *testing.T) {
 	a := NewAnalyzer()
 
 	formats := []struct {
-		name   string
+		name    string
 		headers []string
-		data   []string
+		data    []string
 	}{
 		{
-			name:   "Ahrefs",
-			headers: []string{"Referring domains", "Backlinks", "URL Rating", "Domain Rating", "Source URL", "Target URL", "Anchor"},
-			data:   []string{"100,50,25,30,http://example.com,http://target.com,Example Brand"},
+			name:    "Ahrefs",
+			headers: []string{"Referring domains", "Backlinks", "URL Rating", "Domain Rating", "Source URL", "Target URL", "Anchor", "Spam Score"},
+			data:    []string{"100,50,25,30,http://example.com,http://target.com,Example Brand,10"},
 		},
 		{
-			name:   "Moz",
+			name:    "Moz",
 			headers: []string{"Domain Authority", "Page Authority", "Spam Score", "Source URL", "Target URL", "Anchor Text"},
-			data:   []string{"30,25,5,http://example.com,http://target.com,Example Brand"},
+			data:    []string{"30,25,5,http://example.com,http://target.com,Example Brand"},
 		},
 		{
-			name:   "Majestic",
+			name:    "Majestic",
 			headers: []string{"Trust Flow", "Citation Flow", "SourceURL", "TargetURL", "AnchorText"},
-			data:   []string{"25,30,http://example.com,http://target.com,Example Brand"},
+			data:    []string{"25,30,http://example.com,http://target.com,Example Brand"},
 		},
 		{
-			name:   "GSC",
+			name:    "GSC",
 			headers: []string{"Source", "Target", "Anchor"},
-			data:   []string{"http://example.com,http://target.com,Example Brand"},
+			data:    []string{"http://example.com,http://target.com,Example Brand"},
 		},
 	}
 
@@ -446,6 +450,10 @@ func TestParseCSVAllFormats(t *testing.T) {
 
 			if len(backlinks) != 1 {
 				t.Errorf("Expected 1 backlink, got %d", len(backlinks))
+			}
+			// For Ahrefs format, verify Spam Score is parsed (issue #3)
+			if f.name == "Ahrefs" && backlinks[0].SpamScore != 10 {
+				t.Errorf("Expected SpamScore=10 for Ahrefs format, got %d", backlinks[0].SpamScore)
 			}
 		})
 	}
@@ -487,5 +495,12 @@ func TestAnalyzeEndToEnd(t *testing.T) {
 	}
 	if result.SourceType != "ahrefs" {
 		t.Errorf("Expected SourceType='ahrefs', got '%s'", result.SourceType)
+	}
+	// Verify toxic links include the spam URL (issue #2)
+	if len(result.ToxicLinks) != 1 {
+		t.Errorf("Expected 1 toxic link, got %d", len(result.ToxicLinks))
+	}
+	if !strings.Contains(result.ToxicLinks[0].SourceURL, "spam-site.com") {
+		t.Errorf("Expected toxic link to be from spam-site.com, got %s", result.ToxicLinks[0].SourceURL)
 	}
 }

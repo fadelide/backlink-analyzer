@@ -1,4 +1,3 @@
-// Package models defines the data models for the Backlink Profile Analyzer.
 package models
 
 import (
@@ -191,11 +190,6 @@ func ParseCSVFormat(s string) CSVFormat {
 
 // DetectCSVFormat detects the CSV format from headers.
 func DetectCSVFormat(headers []string) CSVFormat {
-	// Ahrefs typically has: Referring domains, Backlinks, etc.
-	// Moz typically has: Domain Authority, Spam Score, etc.
-	// Majestic typically has: Trust Flow, Citation Flow, etc.
-	// GSC typically has: Source, Target, etc.
-
 	headerMap := make(map[string]bool)
 	for _, h := range headers {
 		headerMap[h] = true

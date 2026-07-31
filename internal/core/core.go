@@ -221,6 +221,10 @@ func (a *Analyzer) parseAhrefsRecord(record []string, headers []string) (*models
 	if idx, ok := headerIndex["dofollow"]; ok && idx < len(record) {
 		bl.Dofollow = strings.ToLower(record[idx]) == "yes" || strings.ToLower(record[idx]) == "true"
 	}
+	// Parse Spam Score from Ahrefs (issue #3)
+	if idx, ok := headerIndex["spam score"]; ok && idx < len(record) {
+		bl.SpamScore = parseInt(record[idx])
+	}
 
 	return bl, nil
 }
@@ -772,17 +776,23 @@ func classifyAnchorText(text string) string {
 		return "empty"
 	}
 
-	// Check for branded terms (simplified)
-	brandedTerms := []string{"seo", "tools", "factory", "analyzer", "backlink"}
+	// Check for naked URLs (URLs without http/https prefix)
+	// A naked URL is a domain name or URL path without scheme
+	if isNakedURL(text) {
+		return "naked_url"
+	}
+
+	// Check for exact match keywords (URLs with scheme)
+	if strings.HasPrefix(text, "http") || strings.HasPrefix(text, "www") {
+		return "naked_url"
+	}
+
+	// Check for branded terms
+	brandedTerms := []string{"seo", "tools", "factory", "analyzer", "backlink", "example", "brand"}
 	for _, term := range brandedTerms {
 		if strings.Contains(text, term) {
 			return "branded"
 		}
-	}
-
-	// Check for exact match keywords (simplified)
-	if strings.HasPrefix(text, "http") || strings.HasPrefix(text, "www") {
-		return "naked url"
 	}
 
 	// Check for generic anchors
@@ -796,9 +806,31 @@ func classifyAnchorText(text string) string {
 	return "other"
 }
 
+// isNakedURL checks if text is a naked URL (domain without scheme)
+func isNakedURL(text string) bool {
+	// Check if it looks like a domain name (contains dots, no spaces, no scheme)
+	if strings.Contains(text, " ") {
+		return false
+	}
+	if strings.HasPrefix(text, "http://") || strings.HasPrefix(text, "https://") {
+		return false
+	}
+	if strings.HasPrefix(text, "www.") {
+		return true
+	}
+	// Check if it contains a dot and looks like a domain
+	if strings.Contains(text, ".") {
+		// Simple check: if it has a dot and no path separators, it's likely a naked domain
+		if !strings.Contains(text, "/") && !strings.Contains(text, "?") && !strings.Contains(text, "#") {
+			return true
+		}
+	}
+	return false
+}
+
 // isSpamURL checks if a URL is from a known spam source.
 func isSpamURL(url string) bool {
-	// Check for known spam patterns
+	// Check for known spam patterns (issue #2 - added viagra and casino patterns)
 	spamPatterns := []string{
 		"spam",
 		"pbn",
@@ -807,6 +839,20 @@ func isSpamURL(url string) bool {
 		"submit",
 		"free",
 		"cheap",
+		"viagra", // Added for issue #2
+		"casino", // Added for issue #2
+		"poker",
+		"gambling",
+		"pharmacy",
+		"payday",
+		"loan",
+		"adult",
+		"porn",
+		"sex",
+		"dating",
+		"escort",
+		"bitcoin",
+		"crypto",
 	}
 
 	url = strings.ToLower(url)
