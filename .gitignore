@@ -1,33 +1,25 @@
-# Go
+# Binaries
+bin/
 *.exe
 *.exe~
 *.dll
 *.so
-*.a
+*.dylib
 *.test
 *.out
-
-# Build outputs
-bin/
-*.o
-
-# Dependency directories
-vendor/
 
 # IDE
 .idea/
 .vscode/
 *.swp
 *.swo
-*~
+
+# Go
+go.mod
+go.sum
+
+# Logs
+*.log
 
 # OS
 .DS_Store
-Thumbs.db
-
-# Test outputs
-coverage.txt
-profile.out
-
-# Go workspace
-.go/
